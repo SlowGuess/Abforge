@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Starts the unified ABForge reward server (reward/combined_reward.py).
+# It exposes POST /get_reward and routes each request to the Task 1 or Task 2
+# judge by the sample's `data_source` field. The defaults below are the values
+# used to train the released models (judge: DeepSeek-V4-Flash, thinking disabled).
+set -euo pipefail
+
+ABFORGE_ROOT=${ABFORGE_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
+cd "$ABFORGE_ROOT/reward"
+
+: "${JUDGE_API_BASE:?Set JUDGE_API_BASE, e.g. https://api.openai.com/v1 or http://127.0.0.1:8000/v1}"
+: "${JUDGE_API_KEY:?Set JUDGE_API_KEY. For local vLLM, any non-empty value is fine.}"
+: "${JUDGE_MODEL:?Set JUDGE_MODEL to your OpenAI-compatible judge model}"
+
+export COMBINED_REWARD_PORT="${COMBINED_REWARD_PORT:-6010}"
+
+# Sent with every judge request to turn the judge's thinking off. This is the
+# DeepSeek API form; a local vLLM judge takes it as chat_template_kwargs instead,
+# e.g. '{"chat_template_kwargs":{"enable_thinking":false}}' for Qwen models.
+# Set TASK1_JUDGE_EXTRA_BODY= and TASK2_JUDGE_EXTRA_BODY= (empty) for an API that
+# rejects this field.
+THINKING_OFF='{"thinking":{"type":"disabled"}}'
+
+# Task 1
+export TASK1_JUDGE_MAX_OUTPUT_TOKENS="${TASK1_JUDGE_MAX_OUTPUT_TOKENS:-6000}"
+export TASK1_JUDGE_MAX_CONCURRENT="${TASK1_JUDGE_MAX_CONCURRENT:-32}"
+export TASK1_JUDGE_EXTRA_BODY="${TASK1_JUDGE_EXTRA_BODY-$THINKING_OFF}"
+export TASK1_LENGTH_THRESHOLD="${TASK1_LENGTH_THRESHOLD:-750}"
+export TASK1_LENGTH_PENALTY_RATE="${TASK1_LENGTH_PENALTY_RATE:-0.015}"
+export TASK1_LENGTH_THRESHOLD_TIER2="${TASK1_LENGTH_THRESHOLD_TIER2:-1100}"
+export TASK1_LENGTH_PENALTY_RATE_TIER2="${TASK1_LENGTH_PENALTY_RATE_TIER2:-0.03}"
+export TASK1_TOTAL_LENGTH_THRESHOLD="${TASK1_TOTAL_LENGTH_THRESHOLD:-3200}"
+export TASK1_TOTAL_LENGTH_PENALTY_RATE="${TASK1_TOTAL_LENGTH_PENALTY_RATE:-0.01}"
+export TASK1_TOTAL_LENGTH_THRESHOLD_TIER2="${TASK1_TOTAL_LENGTH_THRESHOLD_TIER2:-4200}"
+export TASK1_TOTAL_LENGTH_PENALTY_RATE_TIER2="${TASK1_TOTAL_LENGTH_PENALTY_RATE_TIER2:-0.05}"
+export TASK1_RQ_VERBOSITY_THRESHOLD="${TASK1_RQ_VERBOSITY_THRESHOLD:-40}"
+export TASK1_COUNT_FREE_EXTRA="${TASK1_COUNT_FREE_EXTRA:-2}"
+export TASK1_COUNT_SOFT_RATE="${TASK1_COUNT_SOFT_RATE:-0.005}"
+export TASK1_COUNT_HARD_THRESHOLD="${TASK1_COUNT_HARD_THRESHOLD:-7}"
+export TASK1_COUNT_HARD_RATE="${TASK1_COUNT_HARD_RATE:-0.05}"
+export TASK1_COUNT_CAP="${TASK1_COUNT_CAP:-0.5}"
+
+# Task 2
+export TASK2_JUDGE_MAX_OUTPUT_TOKENS="${TASK2_JUDGE_MAX_OUTPUT_TOKENS:-6000}"
+export TASK2_JUDGE_EXTRA_BODY="${TASK2_JUDGE_EXTRA_BODY-$THINKING_OFF}"
+export TASK2_LENGTH_THRESHOLD="${TASK2_LENGTH_THRESHOLD:-1000}"
+export TASK2_LENGTH_PENALTY_RATE="${TASK2_LENGTH_PENALTY_RATE:-0.03}"
+export TASK2_LENGTH_THRESHOLD_TIER2="${TASK2_LENGTH_THRESHOLD_TIER2:-1500}"
+export TASK2_LENGTH_PENALTY_RATE_TIER2="${TASK2_LENGTH_PENALTY_RATE_TIER2:-0.03}"
+export TASK2_TOTAL_LENGTH_THRESHOLD="${TASK2_TOTAL_LENGTH_THRESHOLD:-2500}"
+export TASK2_TOTAL_LENGTH_PENALTY_RATE="${TASK2_TOTAL_LENGTH_PENALTY_RATE:-0.02}"
+export TASK2_TOTAL_LENGTH_THRESHOLD_TIER2="${TASK2_TOTAL_LENGTH_THRESHOLD_TIER2:-3500}"
+export TASK2_TOTAL_LENGTH_PENALTY_RATE_TIER2="${TASK2_TOTAL_LENGTH_PENALTY_RATE_TIER2:-0.05}"
+
+echo "Unified reward server on port ${COMBINED_REWARD_PORT} (routes by data_source)"
+python3 combined_reward.py
