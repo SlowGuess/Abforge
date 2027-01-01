@@ -319,8 +319,12 @@ If you find ABForge useful in your research, please cite our paper:
 
 ```bibtex
 @misc{xu2026abforge,
-      title={ABForge: Advancing Experimental Reasoning in LLMs from Verification Targets to Controlled Ablation Design},
-      author={Cai Xu and Zheyuan Yang and Yilun Zhao},
-      year={2026},
+  title={ABForge: Advancing Experimental Reasoning in LLMs from Verification Targets to Controlled Ablation Design},
+  author={Cai Xu and Zheyuan Yang and Yilun Zhao},
+  year={2026},
+  eprint={2612.49973},
+  archivePrefix={arXiv},
+  primaryClass={cs.CL},
+  url={https://arxiv.org/abs/2612.49973},
 }
 ```
