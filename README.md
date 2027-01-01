@@ -5,6 +5,11 @@
     <a href="https://huggingface.co/collections/SlowGuess/abforge-6a2ac561d0e97f11e409dd75"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Models%20%26%20Data-ffcc4d" alt="Hugging Face"></a>
 </p>
 
+<p align="center">
+    <a href="./docs/assets/abforge-overview.mp4"><img src="./docs/assets/abforge-overview-poster.jpg" width="80%" alt="ABForge in 60 seconds: overview video"></a>
+</p>
+<p align="center"><em>▶ ABForge in 60 seconds. Click the image to play the overview video (silent).</em></p>
+
 ## 📖 Abstract
 
 Ablation studies test which components of a method are responsible for its results. Designing one requires two decisions: what to test, and how to test it with a controlled comparison that changes only the target factor. We formulate these decisions as two tasks, *Ablation Objective Identification* and *Ablation Experiment Synthesis*, and present ABForge, a post-training framework for both. ABForge reconstructs complete ablation specifications from papers, recovering the baselines and protocols that ablation sections leave out, and synthesizes reasoning traces with an audit loop: a generator that sees only the paper's ablation-free context drafts an answer, and an auditor that sees the full paper critiques it. We train Qwen-3-8B on these traces with SFT and then GRPO with task-specific rewards, yielding ABForge-8B. To evaluate both tasks, we introduce Ablation-Eval, a benchmark of 1,000 expert-annotated instances with target-specific rubrics. On a 200-instance evaluation subset, ABForge-8B improves objective identification from 45.8 to 59.2 and experiment synthesis from 51.8 to 67.8, outperforming all evaluated open-source models released before it, including much larger ones. It also improves over the base model on the external AbGen and AblationBench benchmarks. Removing the audit loop lowers experiment synthesis by 10.3 points.
