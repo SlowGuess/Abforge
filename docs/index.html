@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ABForge: teaching an 8B model to design ablation studies</title>
+  <meta name="description" content="Deciding what to ablate, and how to ablate it with a controlled comparison, is a skill that can be trained. We built the training data for it from 80,327 papers. An audit loop is what made that data good.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f9f6">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1420">
+  <link rel="canonical" href="https://slowguess.github.io/Abforge/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="ABForge: teaching an 8B model to design ablation studies">
+  <meta property="og:description" content="Deciding what to ablate, and how to ablate it with a controlled comparison, is a skill that can be trained. We built the training data for it from 80,327 papers. An audit loop is what made that data good.">
+  <meta property="og:url" content="https://slowguess.github.io/Abforge/">
+  <meta property="og:image" content="https://slowguess.github.io/Abforge/assets/abforge-overview-poster.jpg">
+  <meta property="og:image:alt" content="ABForge with the Generator and Auditor robots">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ABForge: teaching an 8B model to design ablation studies">
+  <meta name="twitter:description" content="Deciding what to ablate, and how to ablate it with a controlled comparison, is a skill that can be trained. We built the training data for it from 80,327 papers. An audit loop is what made that data good.">
+  <meta name="twitter:image" content="https://slowguess.github.io/Abforge/assets/abforge-overview-poster.jpg">
+  <link rel="icon" href="assets/img/abforge-8b-joy.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/page.css">
+  <link rel="stylesheet" href="assets/css/figures.css">
+  <script src="assets/js/page.js" defer></script>
+</head>
+<body id="top">
+<a class="skip" href="#control">Skip to article</a>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+</svg>
+<header>
+  <div class="intro">
+    <p class="eyebrow">Paper · Code · Models &amp; data</p>
+    <h1><span>AB</span>Forge: teaching an 8B model to design ablation studies</h1>
+    <p class="deck">Deciding what to ablate, and how to ablate it with a controlled comparison, is a skill that can be trained. We built the training data for it from 80,327 papers. An audit loop is what made that data good.</p>
+    <div class="portrait">
+      <svg viewBox="0 0 300 300" aria-hidden="true">
+        <circle cx="150" cy="150" r="117" stroke-dasharray="2 5"/>
+        <circle cx="150" cy="150" r="94"/>
+        <g transform="rotate(-24 150 150)">
+          <ellipse cx="150" cy="150" rx="155" ry="62"/>
+          <circle cx="19" cy="117" r="6" fill="#4f7fb5"/>
+          <circle cx="272" cy="188" r="6" fill="#d27a4e"/>
+          <circle cx="63" cy="201" r="4" fill="#5fb89a"/>
+        </g>
+      </svg>
+      <img width="175" height="203" src="assets/img/abforge-8b-joy.svg" alt="ABForge-8B, the teal robot with a glowing core">
+    </div>
+    <p class="authors"><span><strong>Cai Xu</strong> (Zhejiang University)</span> <i>·</i> <span><strong>Zheyuan Yang</strong> (Tongji University)</span> <i>·</i> <span><strong>Yilun Zhao</strong> (Yale University)</span></p>
+    <nav class="resources" aria-label="Project links">
+      <a href="https://arxiv.org/abs/2612.49973"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h6"/></svg>Paper</a>
+      <a href="https://github.com/SlowGuess/Abforge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 4l-4 16"/></svg>Code</a>
+      <a href="https://huggingface.co/collections/SlowGuess/abforge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Models &amp; data</a>
+    </nav>
+  </div>
+  <figure aria-labelledby="caption">
+    <video controls muted playsinline preload="metadata" width="1280" height="720" poster="assets/abforge-overview-poster.jpg" src="assets/abforge-overview.mp4" aria-labelledby="caption" aria-describedby="description"></video>
+    <p id="description" class="sr">A silent animation. A robot pulls one module out of a machine and its results gauge falls: an ablation. The two tasks appear: what to test, and how to test it. A generator robot that sees only the task input drafts an ablation design; an auditor robot that sees the full paper marks it FAIL because one control is too weak; the generator revises it and the auditor marks it PASS. Such examples, built from 80,327 papers, train Qwen-3-8B with SFT and then GRPO into ABForge-8B. On Ablation-Eval, objective identification rises from <span data-score="base1">45.8</span> to <span data-score="trained1">59.2</span> and experiment synthesis from <span data-score="base2">51.8</span> to <span data-score="trained2">67.8</span>; without the audit loop, experiment synthesis falls to <span data-score="audit2">57.5</span>.</p>
+    <figcaption id="caption">ABForge in 60 seconds (silent).</figcaption>
+  </figure>
+</header>
+
+<nav class="contents" aria-label="Article sections">
+  <a href="#control">Example</a><a href="#tasks">Tasks</a><a href="#data">Data</a><a href="#training">Training</a><a href="#results">Results</a><a href="#limits">Limits</a><a href="#try">Try it</a><a href="#cite">Cite</a>
+</nav>
+<main>
+  <section id="control">
+    <h2><span>1.</span> A control that looks fine and is not</h2>
+    <p>The paper that introduced chain-of-thought prompting claims that adding natural-language reasoning to few-shot exemplars raises accuracy on math word problems. A skeptic asks: is it the reasoning, or only the extra tokens?</p>
+    <figure id="formats" class="wide" aria-labelledby="format-title">
+      <div class="sheet">
+        <h3 id="format-title">Which filler is a fair control?</h3>
+        <div class="format method">
+          <strong>The method · chain of thought</strong>
+          <div class="tokens"><span>question</span><span>natural-language reasoning</span><span>answer</span></div>
+        </div>
+        <div class="format short">
+          <strong>Draft control · Variant B</strong>
+          <div class="tokens"><span>question</span><span>filler</span><span>answer</span></div>
+          <q>a non-semantic filler sequence whose length is matched to the equation string</q>
+          <div class="verdict"><strong>Shorter than the method.</strong> A lower score could come from length or from meaning.</div>
+        </div>
+        <div class="format matched">
+          <strong>Revised control · Variant B</strong>
+          <div class="tokens"><span>question</span><span>filler</span><span>answer</span></div>
+          <q>low-information filler tokens whose token count is matched to the original chain-of-thought</q>
+          <div class="verdict"><strong>Same exemplar length as the method.</strong> A lower score now points to meaning.</div>
+        </div>
+      </div>
+      <figcaption>Schematic; block lengths are illustrative, not measured. Quoted wording is from the example in the paper's appendix.</figcaption>
+    </figure>
+    <p>Designing an ablation takes two decisions: what to test, and how to test it with a comparison that changes only the target factor. ABForge trains a model to make both.</p>
+  </section>
+
+  <section id="tasks">
+    <h2><span>2.</span> Two tasks</h2>
+    <figure id="flow" class="wide" aria-label="Research context, tasks and benchmark">
+      <div class="context">
+        <strong>Research context</strong>
+        <span>Background · Method · Main results</span>
+        <span>ablation studies removed</span>
+      </div>
+      <div class="branches" aria-hidden="true"></div>
+      <div class="lanes">
+        <div class="lane">
+          <h3>Task 1 · Ablation Objective Identification</h3>
+          <strong>What to test?</strong>
+          <dl>
+            <div><dt>input</dt><dd>the context</dd></div>
+            <div><dt>output</dt><dd>2–6 objectives, each a target + one research question</dd></div>
+            <div><dt>scored by</dt><dd>match with the reference objectives, plus how paper-specific they are</dd></div>
+          </dl>
+        </div>
+        <div class="lane">
+          <h3>Task 2 · Ablation Experiment Synthesis</h3>
+          <strong>How to test it?</strong>
+          <dl>
+            <div><dt>input</dt><dd>the context + one objective</dd></div>
+            <div><dt>output</dt><dd>a design in four sections<span class="chips"><span>Objective</span><span>Baseline Setup</span><span>Variants</span><span>Fixed Protocols &amp; Metrics</span></span></dd></div>
+            <div><dt>scored by</dt><dd>10 rubric items per instance<span class="chips"><span>3 Critical ×3</span><span>4 Major ×2</span><span>3 Minor ×1</span></span></dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="benchmark">
+        <h3>Ablation-Eval, the benchmark</h3>
+        <div><div><strong>1,000</strong> expert-annotated instances</div><div><strong>1</strong> instance per paper</div><div><strong>9</strong> expert annotators</div><div><strong>0</strong> papers shared with the training corpus</div></div>
+      </div>
+    </figure>
+  </section>
+
+  <section id="data">
+    <h2><span>3.</span> Where the training data comes from</h2>
+    <p>Papers contain tens of thousands of ablations that researchers designed, but they leave out two things a model needs to learn from.</p>
+    <figure id="papers" class="wide" aria-label="What papers print and what we add">
+      <div>
+        <h3>The specification</h3>
+        <div><span>papers print</span> what was changed and what happened</div>
+        <svg aria-hidden="true"><use href="#arrow"/></svg>
+        <div><span>we add</span> the baseline, training protocol, datasets and metrics, recovered from the full text</div>
+      </div>
+      <div>
+        <h3>The reasoning</h3>
+        <div><span>papers print</span> the ablation the authors ran</div>
+        <svg aria-hidden="true"><use href="#arrow"/></svg>
+        <div><span>we add</span> how one gets there, synthesized by an audit loop</div>
+      </div>
+    </figure>
+
+    <figure id="roles" class="wide sheet" aria-labelledby="roles-title">
+      <div class="role-heading">
+        <h3 id="roles-title">One LLM, two roles</h3>
+        <span>at most 3 rounds</span>
+      </div>
+      <div class="cycle">
+        <div class="role generator">
+          <div><img src="assets/img/generator-curious.svg" width="96" height="111" alt=""><strong>Generator</strong></div>
+          <dl>
+            <div><dt>sees</dt><dd>the context (+ the objective for Task 2) — what the trained model will see</dd></div>
+            <div><dt>does</dt><dd>drafts the reasoning and the answer</dd></div>
+          </dl>
+        </div>
+        <div class="send">draft<i aria-hidden="true"></i></div>
+        <div class="role auditor">
+          <div><img src="assets/img/auditor-curious.svg" width="96" height="111" alt=""><strong>Auditor</strong></div>
+          <dl>
+            <div><dt>sees</dt><dd>the full paper + the reference ablation</dd></div>
+            <div><dt>checks for</dt><dd>unsupported assumptions · missing implementation constraints · hidden confounders · drift from the ablation's intent</dd></div>
+          </dl>
+        </div>
+        <div class="back">
+          <strong>feedback + guiding questions</strong>
+          <span>the generator revises with the feedback and the reference</span>
+        </div>
+      </div>
+      <div class="exit"><svg aria-hidden="true"><use href="#arrow"/></svg><div><strong>Training example</strong> = final reasoning + answer</div></div>
+    </figure>
+
+    <h3 id="example">One example through the loop</h3>
+    <p>The design from section 1, as it went through the loop. Text from the paper's appendix, shortened.</p>
+    <div id="loop" class="wide" role="region" aria-labelledby="example">
+      <div class="controls" hidden>
+        <button type="button" aria-label="Previous step"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        <div role="tablist" aria-label="Audit loop steps">
+          <button type="button" role="tab" id="step1" aria-controls="draft"><span>01</span> Draft</button>
+          <button type="button" role="tab" id="step2" aria-controls="fail"><span>02</span> Audit <b class="fail">FAIL</b></button>
+          <button type="button" role="tab" id="step3" aria-controls="revision"><span>03</span> Revision</button>
+          <button type="button" role="tab" id="step4" aria-controls="pass"><span>04</span> Audit <b class="pass">PASS</b></button>
+        </div>
+        <button type="button" aria-label="Next step"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+      <span class="sr" role="status"></span>
+      <div class="panels">
+        <div id="draft" class="panel generator">
+          <div class="speaker">
+            <img src="assets/img/generator-curious.svg" width="154" height="178" alt="">
+            <div><span class="step-name">Draft · </span><strong>Generator</strong></div>
+          </div>
+          <div class="transcript">
+            <p><strong>Baseline Setup:</strong> Standard few-shot prompting using eight exemplars formatted as question followed directly by final answer, with no intermediate reasoning steps.</p>
+            <p><strong>Variant A (Equation Only):</strong> Each exemplar contains only the mathematical equation required to solve the problem, followed by the final answer.</p>
+            <p class="challenged"><strong>Variant B (Variable Compute Only):</strong> Each exemplar replaces the natural-language reasoning with a non-semantic filler sequence whose length is matched to the equation string, followed by the final answer.</p>
+            <p><strong>Variant C (Chain of Thought After Answer):</strong> Each exemplar places the reasoning trace after the final answer, testing whether the reasoning primarily functions as post-hoc activation rather than as a procedural scaffold.</p>
+          </div>
+        </div>
+        <div id="fail" class="panel auditor">
+          <div class="speaker">
+            <img src="assets/img/auditor-surprise.svg" width="154" height="178" alt="">
+            <div><span class="step-name">Audit · </span><strong>Auditor</strong><span class="badge fail">FAIL</span></div>
+          </div>
+          <div class="transcript">
+            <p>First, your current <strong>Variant B</strong> does not fully isolate the computation-only hypothesis. […] <mark>matching the filler length to the equation string is too weak</mark>. A stronger reviewer would ask why the comparison is not matched to the full chain-of-thought itself, since the proposed method generates many more tokens than a short equation.</p>
+            <p>Second, the current design is too narrowly centered on LaMDA 137B. Because the paper's central claim involves emergence with scale, the strongest version of this experiment should include some form of scale validation.</p>
+          </div>
+        </div>
+        <div id="revision" class="panel generator">
+          <div class="speaker">
+            <img src="assets/img/generator-focus.svg" width="154" height="178" alt="">
+            <div><span class="step-name">Revision · </span><strong>Generator</strong></div>
+          </div>
+          <div class="transcript">
+            <p><strong>Variant B (Compute-Matched Non-Semantic Filler):</strong> Each exemplar replaces the natural-language reasoning with <del>a non-semantic filler sequence whose length is matched to the equation string, followed by the final answer.</del> <ins>a sequence of low-information filler tokens whose token count is matched to the original chain-of-thought in the positive-control condition.</ins></p>
+            <p><strong>Fixed Protocols &amp; Metrics:</strong> […] the most critical comparison—the proposed chain-of-thought condition versus the compute-matched non-semantic filler control, together with the baseline—is additionally validated on PaLM 540B.</p>
+          </div>
+        </div>
+        <div id="pass" class="panel auditor">
+          <div class="speaker">
+            <img src="assets/img/auditor-joy.svg" width="154" height="178" alt="">
+            <div><span class="step-name">Audit · </span><strong>Auditor</strong><span class="badge pass">PASS</span></div>
+          </div>
+          <div class="transcript"><p>The revised design is substantially more rigorous. In particular, the token-matched non-semantic filler condition is a stronger and more defensible control than the original equation-length-matched variant, and the larger-model validation meaningfully increases generalizability.</p>
+            <aside>A pass is not a proof: this design matches filler tokens only in the exemplars, not in what the model generates at inference time.</aside>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <figure id="corpus" class="wide" aria-label="Training corpus selection and human audit">
+      <div class="funnel">
+        <div class="band" style="--width:100.000000%"><strong>125,884</strong> papers collected <span>top AI, NLP and vision venues + highly cited arXiv preprints, 2020–2025</span></div>
+        <div class="band" style="--width:71.710464%"><strong>90,272</strong> with substantive ablations</div>
+        <div class="band" style="--width:63.810333%"><strong>80,327</strong> after filtering</div>
+        <div class="split" style="--retained:63.810333%; --sft:62.652657%">
+          <div aria-hidden="true"></div>
+          <div><strong>50,327</strong> supervised fine-tuning</div><div><strong>30,000</strong> reinforcement learning</div>
+        </div>
+      </div>
+      <div class="audit-stamp">
+        <strong>Human audit at every stage</strong>
+        <span>100–150 samples per stage</span><span>86.7%–95.0% accepted</span>
+      </div>
+    </figure>
+  </section>
+
+  <section id="training">
+    <h2><span>4.</span> Training</h2>
+    <figure id="pipeline" class="wide" aria-label="Training Qwen-3-8B into ABForge-8B">
+      <div class="pipeline">
+        <div class="endpoint"><img src="assets/img/qwen-3-8b-curious.svg" width="96" height="111" alt=""><strong>Qwen-3-8B</strong></div>
+        <svg aria-hidden="true"><use href="#arrow"/></svg>
+        <div class="phase"><h3>Supervised fine-tuning</h3>1 epoch on the audited reasoning traces</div>
+        <svg aria-hidden="true"><use href="#arrow"/></svg>
+        <div class="phase"><h3>Reinforcement learning (GRPO)</h3>the model writes, a judge scores, the score is the reward</div>
+        <div class="rewards"><div><strong>Task 1 reward:</strong> match with the reference objectives × paper-specificity</div><div><strong>Task 2 reward:</strong> weighted rubric score − rule-based penalty for malformed or overly long output</div></div>
+        <svg aria-hidden="true"><use href="#arrow"/></svg>
+        <div class="endpoint"><img src="assets/img/abforge-8b-joy.svg" width="96" height="111" alt=""><strong>ABForge-8B</strong></div>
+      </div>
+      <figcaption>One model for both tasks · about 1.8K H100 GPU-hours end to end</figcaption>
+    </figure>
+  </section>
+
+  <section id="results">
+    <h2><span>5.</span> Results</h2>
+    <figure id="comparison" class="wide chart sheet" aria-label="Qwen-3-8B and ABForge-8B scores and gains">
+      <div class="group">
+        <div class="task"><strong>Task 1 · Objective identification</strong><span class="gain">(+13.4)</span></div>
+        <div class="bar-row base" data-series="base"><span class="model"><img src="assets/img/qwen-3-8b-curious.svg" width="96" height="111" alt="">Qwen-3-8B</span><div class="track"><div class="bar" style="width:57.25%"></div></div><strong class="score">45.8</strong></div>
+        <div class="bar-row trained" data-series="trained"><span class="model"><img src="assets/img/abforge-8b-joy.svg" width="96" height="111" alt="">ABForge-8B</span><div class="track"><div class="bar" style="width:74%"></div></div><strong class="score">59.2</strong></div>
+        <div class="ticks" aria-hidden="true"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span></div>
+      </div>
+      <div class="group">
+        <div class="task"><strong>Task 2 · Experiment synthesis</strong><span class="gain">(+16.0)</span></div>
+        <div class="bar-row base" data-series="base"><span class="model"><img src="assets/img/qwen-3-8b-curious.svg" width="96" height="111" alt="">Qwen-3-8B</span><div class="track"><div class="bar" style="width:64.75%"></div></div><strong class="score">51.8</strong></div>
+        <div class="bar-row trained" data-series="trained"><span class="model"><img src="assets/img/abforge-8b-joy.svg" width="96" height="111" alt="">ABForge-8B</span><div class="track"><div class="bar" style="width:84.75%"></div></div><strong class="score">67.8</strong></div>
+        <div class="ticks" aria-hidden="true"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span></div>
+      </div>
+    </figure>
+
+    <figure id="release" class="wide" aria-labelledby="release-title">
+      <div class="sheet">
+        <h3 id="release-title">Score by release date</h3>
+        <div class="switch" role="group" aria-label="Select task" hidden>
+          <button type="button" aria-pressed="false">Task 1 · Objective identification</button>
+          <button type="button" aria-pressed="true">Task 2 · Experiment synthesis</button>
+        </div>
+        <noscript>Task 2 · Experiment synthesis</noscript>
+        <div class="plot" data-task="2" style="--level:55.6%">
+          <span class="tick-y" style="bottom:0%"><span>40</span></span><span class="tick-y" style="bottom:20%"><span>50</span></span><span class="tick-y" style="bottom:40%"><span>60</span></span><span class="tick-y" style="bottom:60%"><span>70</span></span><span class="tick-y" style="bottom:80%"><span>80</span></span><span class="tick-y" style="bottom:100%"><span>90</span></span>
+          <span class="tick-x" style="left:0.000000%">2025-03</span><span class="tick-x" style="left:42.857143%">2025-12</span><span class="tick-x" style="left:71.428571%">2026-06</span><span class="tick-x" style="left:100.000000%">2026-12</span>
+          <div class="release-guide"><span>ABForge-8B released</span></div>
+          <div class="score-guide"></div>
+          <span class="point open-source" data-row="15" style="--x:0.000000%; --y:27.4%; --offset:0px" tabindex="0" role="img" aria-label="Gemma-3-12B, 2025-03, 53.7"></span>
+          <span class="point open-source large" data-row="14" style="--x:4.761905%; --y:32.6%; --offset:4px" tabindex="0" role="img" aria-label="Qwen-3-32B, 2025-04, 56.3"><span class="point-name">Qwen-3-32B</span></span>
+          <span class="point open-source base" data-row="16" style="--x:4.761905%; --y:23.6%; --offset:10px" tabindex="0" role="img" aria-label="Qwen-3-8B (base model), 2025-04, 51.8"><span class="point-name">Qwen-3-8B <span>base model</span></span></span>
+          <span class="point open-source" data-row="17" style="--x:4.761905%; --y:23.0%; --offset:-9px" tabindex="0" role="img" aria-label="Qwen-3-30B-A3B, 2025-04, 51.5"></span>
+          <span class="point open-source" data-row="18" style="--x:4.761905%; --y:16.0%; --offset:-5px" tabindex="0" role="img" aria-label="Llama-4-Maverick, 2025-04, 48.0"></span>
+          <span class="point open-source" data-row="19" style="--x:4.761905%; --y:10.2%; --offset:-10px" tabindex="0" role="img" aria-label="Llama-4-Scout, 2025-04, 45.1"></span>
+          <span class="point open-source" data-row="11" style="--x:9.523810%; --y:41.2%; --offset:0px" tabindex="0" role="img" aria-label="DeepSeek-R1-0528, 2025-05, 60.6"></span>
+          <span class="point open-source deepseek" data-row="7" style="--x:42.857143%; --y:44.6%; --offset:-7px" tabindex="0" role="img" aria-label="DeepSeek-V3.2, 2025-12, 62.3"><span class="point-name">DeepSeek-V3.2</span></span>
+          <span class="point proprietary" data-row="10" style="--x:42.857143%; --y:41.8%; --offset:7px" tabindex="0" role="img" aria-label="Gemini-3-Flash-Preview, 2025-12, 60.9"></span>
+          <span class="point proprietary sonnet" data-row="4" style="--x:52.380952%; --y:62.8%; --offset:-7px" tabindex="0" role="img" aria-label="Claude-Sonnet-4.6, 2026-02, 71.4"><span class="point-name">Claude-Sonnet-4.6</span></span>
+          <span class="point proprietary" data-row="8" style="--x:52.380952%; --y:43.4%; --offset:7px" tabindex="0" role="img" aria-label="Gemini-3.1-Pro-Preview, 2026-02, 61.7"></span>
+          <span class="point open-source" data-row="12" style="--x:57.142857%; --y:35.2%; --offset:0px" tabindex="0" role="img" aria-label="Qwen-3.5-9B, 2026-03, 57.6"></span>
+          <span class="point ours trained" data-row="6" style="--x:71.428571%; --y:55.6%; --offset:0px" tabindex="0" role="img" aria-label="ABForge-8B, 2026-06, 67.8"><span class="point-name">ABForge-8B</span></span>
+          <span class="point proprietary opus" data-row="0" style="--x:85.714286%; --y:82.2%; --offset:-4px" tabindex="0" role="img" aria-label="Claude-Opus-5.5, 2026-09, 81.1"><span class="point-name">Claude-Opus-5.5</span></span>
+          <span class="point proprietary" data-row="1" style="--x:85.714286%; --y:74.8%; --offset:4px" tabindex="0" role="img" aria-label="GPT-6-Sol, 2026-09, 77.4"></span>
+          <span class="point proprietary" data-row="2" style="--x:85.714286%; --y:69.6%; --offset:12px" tabindex="0" role="img" aria-label="GPT-6-Luna, 2026-09, 74.8"></span>
+          <span class="point open-source flash" data-row="3" style="--x:85.714286%; --y:68.6%; --offset:-12px" tabindex="0" role="img" aria-label="DeepSeek-V4.1-Flash, 2026-09, 74.3"><span class="point-name">DeepSeek-V4.1-Flash</span></span>
+          <span class="point open-source judge" data-row="5" style="--x:100.000000%; --y:56.0%; --offset:0px" tabindex="0" role="img" aria-label="Qwen4-35B-A3B, 2026-12, 68.0"><span class="point-name">Qwen4-35B-A3B</span></span>
+        </div>
+        <div class="plot-key">
+          <span class="key"><i class="open-source"></i>Open-source <i class="proprietary"></i>Proprietary</span>
+          <output hidden></output>
+        </div>
+      </div>
+      <figcaption>Ablation-Eval, 200-instance evaluation subset; LLM judge (Qwen4-35B-A3B) validated against human scores. Baselines decode at temperature 1.0; ABForge-8B uses greedy decoding.</figcaption>
+    </figure>
+    <p>ABForge-8B scores above every open-source model we evaluated that was released before it, including much larger ones. It is not the best model on the benchmark: newer open-source models and the strongest proprietary models score higher.</p>
+
+    <details class="wide" id="systems">
+      <summary>All 20 systems</summary>
+      <p class="table-help" hidden>Scroll horizontally for all columns</p>
+      <div class="scroll" role="region" aria-label="Ablation-Eval scores" tabindex="0">
+        <table aria-label="All systems by release date and task scores">
+          <thead>
+            <tr><th scope="col">Model</th><th scope="col">Type</th><th scope="col">Released</th><th scope="col">Task 1</th><th scope="col" aria-sort="descending">Task 2</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Claude-Opus-5.5</th><td>Proprietary</td><td>2026-09</td><td>75.0</td><td>81.1</td></tr>
+            <tr><th scope="row">GPT-6-Sol</th><td>Proprietary</td><td>2026-09</td><td>59.7</td><td>77.4</td></tr>
+            <tr><th scope="row">GPT-6-Luna</th><td>Proprietary</td><td>2026-09</td><td>55.9</td><td>74.8</td></tr>
+            <tr><th scope="row">DeepSeek-V4.1-Flash</th><td>Open-source</td><td>2026-09</td><td>63.0</td><td>74.3</td></tr>
+            <tr><th scope="row">Claude-Sonnet-4.6</th><td>Proprietary</td><td>2026-02</td><td>61.5</td><td>71.4</td></tr>
+            <tr><th scope="row">Qwen4-35B-A3B</th><td>Open-source</td><td>2026-12</td><td>62.2</td><td>68.0</td></tr>
+            <tr data-model="trained"><th scope="row">ABForge-8B</th><td>Ours</td><td>2026-06</td><td>59.2</td><td>67.8</td></tr>
+            <tr><th scope="row">DeepSeek-V3.2</th><td>Open-source</td><td>2025-12</td><td>55.3</td><td>62.3</td></tr>
+            <tr><th scope="row">Gemini-3.1-Pro-Preview</th><td>Proprietary</td><td>2026-02</td><td>55.1</td><td>61.7</td></tr>
+            <tr data-model="rl"><th scope="row">ABForge-8B (RL only)</th><td>Ours</td><td>2026-06</td><td>53.8</td><td>61.3</td></tr>
+            <tr><th scope="row">Gemini-3-Flash-Preview</th><td>Proprietary</td><td>2025-12</td><td>56.3</td><td>60.9</td></tr>
+            <tr><th scope="row">DeepSeek-R1-0528</th><td>Open-source</td><td>2025-05</td><td>51.9</td><td>60.6</td></tr>
+            <tr><th scope="row">Qwen-3.5-9B</th><td>Open-source</td><td>2026-03</td><td>51.2</td><td>57.6</td></tr>
+            <tr data-model="sft"><th scope="row">ABForge-8B (SFT only)</th><td>Ours</td><td>2026-06</td><td>40.5</td><td>57.6</td></tr>
+            <tr><th scope="row">Qwen-3-32B</th><td>Open-source</td><td>2025-04</td><td>52.3</td><td>56.3</td></tr>
+            <tr><th scope="row">Gemma-3-12B</th><td>Open-source</td><td>2025-03</td><td>53.6</td><td>53.7</td></tr>
+            <tr data-model="base"><th scope="row">Qwen-3-8B <small>(base model)</small></th><td>Open-source</td><td>2025-04</td><td>45.8</td><td>51.8</td></tr>
+            <tr><th scope="row">Qwen-3-30B-A3B</th><td>Open-source</td><td>2025-04</td><td>53.7</td><td>51.5</td></tr>
+            <tr><th scope="row">Llama-4-Maverick</th><td>Open-source</td><td>2025-04</td><td>49.5</td><td>48.0</td></tr>
+            <tr><th scope="row">Llama-4-Scout</th><td>Open-source</td><td>2025-04</td><td>46.7</td><td>45.1</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Baselines decode at temperature 1.0; the ABForge-8B rows use greedy decoding.</p>
+    </details>
+
+    <figure id="people" class="wide" aria-labelledby="people-title">
+      <div class="sheet">
+        <h3 id="people-title">Scored by people</h3>
+        <div class="people-grid">
+          <div class="people-labels"><span></span><strong>Task 1</strong><strong>Task 2</strong></div>
+          <div class="person">
+            <span>GPT-5.4</span>
+            <div><span>Task 1</span><div class="track"><div class="bar" style="width:62.2%"></div></div><strong class="score">62.2</strong></div>
+            <div><span>Task 2</span><div class="track"><div class="bar" style="width:59.6%"></div></div><strong class="score">59.6</strong></div>
+          </div>
+          <div class="person trained">
+            <span>ABForge-8B</span>
+            <div><span>Task 1</span><div class="track"><div class="bar" style="width:60.4%"></div></div><strong class="score">60.4</strong></div>
+            <div><span>Task 2</span><div class="track"><div class="bar" style="width:61.2%"></div></div><strong class="score">61.2</strong></div>
+          </div>
+          <div class="person">
+            <span>DeepSeek-R1-0528</span>
+            <div><span>Task 1</span><div class="track"><div class="bar" style="width:51.8%"></div></div><strong class="score">51.8</strong></div>
+            <div><span>Task 2</span><div class="track"><div class="bar" style="width:53.2%"></div></div><strong class="score">53.2</strong></div>
+          </div>
+          <div class="person">
+            <span>Qwen-3-32B</span>
+            <div><span>Task 1</span><div class="track"><div class="bar" style="width:50.3%"></div></div><strong class="score">50.3</strong></div>
+            <div><span>Task 2</span><div class="track"><div class="bar" style="width:49.6%"></div></div><strong class="score">49.6</strong></div>
+          </div>
+          <div class="person">
+            <span>Qwen-3-8B (base model)</span>
+            <div><span>Task 1</span><div class="track"><div class="bar" style="width:38.5%"></div></div><strong class="score">38.5</strong></div>
+            <div><span>Task 2</span><div class="track"><div class="bar" style="width:38.2%"></div></div><strong class="score">38.2</strong></div>
+          </div>
+          <div class="people-axis"><span></span><div class="ticks" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div><div class="ticks" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div></div>
+        </div>
+      </div>
+      <figcaption>Human scores (0–100) on 200 Ablation-Eval instances.</figcaption>
+    </figure>
+
+    <h3 id="stages">What each training stage contributes</h3>
+    <figure id="contribution" class="wide chart sheet" aria-labelledby="stages">
+      <div class="group">
+        <div class="task"><strong>Task 1 · Objective identification</strong></div>
+        <div class="bar-row base" data-series="base"><span class="model">Base</span><div class="track"><div class="bar" style="width:57.25%"></div></div><strong class="score">45.8</strong></div>
+        <div class="bar-row sft" data-series="sft"><span class="model">SFT only</span><div class="track"><div class="bar" style="width:50.625%"></div></div><strong class="score">40.5</strong><span class="delta loss">(−5.3)</span></div>
+        <div class="bar-row rl" data-series="rl"><span class="model">RL only</span><div class="track"><div class="bar" style="width:67.25%"></div></div><strong class="score">53.8</strong><span class="delta gain">(+8.0)</span></div>
+        <div class="bar-row trained" data-series="trained"><span class="model">SFT then RL (ABForge-8B)</span><div class="track"><div class="bar" style="width:74%"></div></div><strong class="score">59.2</strong><span class="delta gain">(+13.4)</span></div>
+        <div class="bar-row audit" data-series="audit"><span class="model">Without the audit loop</span><div class="track"><div class="bar" style="width:67.875%"></div></div><strong class="score">54.3</strong><span class="delta loss">(−4.9 vs ABForge-8B)</span></div>
+        <div class="ticks" aria-hidden="true"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span></div>
+      </div>
+      <div class="group">
+        <div class="task"><strong>Task 2 · Experiment synthesis</strong></div>
+        <div class="bar-row base" data-series="base"><span class="model">Base</span><div class="track"><div class="bar" style="width:64.75%"></div></div><strong class="score">51.8</strong></div>
+        <div class="bar-row sft" data-series="sft"><span class="model">SFT only</span><div class="track"><div class="bar" style="width:72%"></div></div><strong class="score">57.6</strong><span class="delta gain">(+5.8)</span></div>
+        <div class="bar-row rl" data-series="rl"><span class="model">RL only</span><div class="track"><div class="bar" style="width:76.625%"></div></div><strong class="score">61.3</strong><span class="delta gain">(+9.5)</span></div>
+        <div class="bar-row trained" data-series="trained"><span class="model">SFT then RL (ABForge-8B)</span><div class="track"><div class="bar" style="width:84.75%"></div></div><strong class="score">67.8</strong><span class="delta gain">(+16.0)</span></div>
+        <div class="bar-row audit" data-series="audit"><span class="model">Without the audit loop</span><div class="track"><div class="bar" style="width:71.875%"></div></div><strong class="score">57.5</strong><span class="delta loss">(−10.3 vs ABForge-8B)</span></div>
+        <div class="ticks" aria-hidden="true"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span></div>
+      </div>
+    </figure>
+    <p>Fine-tuning alone hurts objective identification, yet reinforcement learning that starts from the fine-tuned model is best on both tasks. The audit loop matters most for experiment synthesis.</p>
+
+    <h3>What an average output looks like</h3>
+    <p>ABForge-8B's design for SceneSplat (ICCV 2025), chosen because its score is the closest to the model's mean.</p>
+    <div class="plan wide">
+      <details open>
+        <summary>Objective:</summary>
+        <p>To rigorously verify that the performance gains of SceneSplat arise from using the full 3D Gaussian Splatting (3DGS) representation—specifically per-primitive parameters (position, scale, rotation, color, opacity)—as input primitives, rather than from incidental factors such as increased token count, additional learned parameters, or differences in training pipelines.</p>
+      </details>
+      <details>
+        <summary>Baseline Setup:</summary>
+        <p>A point-cloud-based variant that replaces the 3DGS primitives with a conventional point cloud constructed from the same scenes. Points are uniformly sampled from the 3DGS primitives' positions, matched exactly in count to the number of Gaussian primitives. Each point is augmented with explicit RGB color (sampled from the corresponding Gaussian color) and opacity (from the Gaussian opacity). All other components are held strictly identical: same transformer encoder architecture, same number of layers and hidden dimensions, same vision-language pretraining losses (cosine similarity, L2 regression, class-wise contrastive loss), same self-supervised pretraining objectives (Masked Gaussian Modeling, EMA teacher, self-distillation, optional language-Gaussian alignment), same optimizer (AdamW), same learning rate schedule, same batch size, same number of epochs, same data augmentation, same training datasets, same random seeds, and same inference procedures. The only difference is the input primitive representation.</p>
+      </details>
+      <details open>
+        <summary>Variants:</summary>
+        <ul>
+        <li>Variant A (Control): Point cloud input, constructed from uniform sampling of 3DGS primitive positions, augmented with RGB color and opacity, processed by the same transformer encoder and all losses.</li>
+        <li>Variant B (Experimental): Full 3DGS input, using all per-primitive parameters (position, scale, rotation, color, opacity) as input to the same transformer encoder and all losses.</li>
+      </ul>
+      </details>
+      <details>
+        <summary>Fixed Protocols &amp; Metrics:</summary>
+        <p>All variants are trained on the same large-scale indoor scene collection (ScanNet, Matterport3D, etc.) for the same number of epochs, with identical batch sizes, learning rates, weight decay, and data augmentation (random rotations, translations, scaling). Vision-language pretraining uses the same frozen VLM (e.g., CLIP ViT-L/14) and optimization-free projection; self-supervised pretraining uses the same masking ratio (e.g., 75%), EMA momentum (0.999), and loss weights. Fine-tuning for supervised segmentation follows the same protocol on ScanNet20, ScanNet200, ScanNet++, and Matterport3D, using identical learning rates, batch sizes, epochs, and foreground masks. Evaluation reports zero-shot mean IoU and mean accuracy (foreground only) and supervised mean IoU and mean accuracy after fine-tuning, averaged over three runs with different seeds. Reconstruction PSNR on held-out views is computed for both variants to confirm that 3DGS provides higher visual fidelity. All results are reported with standard deviations.</p>
+      </details>
+    </div>
+  </section>
+
+  <section id="limits">
+    <h2><span>6.</span> What it still gets wrong</h2>
+    <figure id="weaknesses" class="wide" aria-label="Model limitations">
+      <div class="limits">
+        <div class="limit">
+          <div class="metric">11.5%</div>
+          <h3>The strict bar is far away</h3>
+          <div>of designs get full credit on all three Critical rubric items (base model: 0.5%)</div>
+        </div>
+        <div class="limit">
+          <div class="metric">59.8 <span>vs</span> 45.2</div>
+          <h3>It finds the obvious objective more often</h3>
+          <div>match score on a paper's primary objective vs its other objectives</div><div class="missed">often missed<span class="chips"><span>training strategies</span><span>auxiliary losses</span><span>normalization choices</span><span>data curation</span></span></div>
+        </div>
+        <div class="limit">
+          <div class="metric"><span class="chips"><span>under-specified controls</span><span>over-expanded designs</span><span>unsupported assumptions</span></span></div>
+          <h3>Its designs can be loose</h3>
+          <div>recurring problems among its lowest-scoring designs</div>
+        </div>
+        <div class="limit">
+          <div class="metric"><span>MATH</span> −3.7 · <span>IFEval</span> ≈ −8</div>
+          <h3>Specialization has a cost</h3>
+          <div>MMLU and GPQA-Diamond do not drop; the loss comes from the fine-tuning stage</div>
+        </div>
+      </div>
+      <figcaption>Cards 1 and 2 use the Claude-Sonnet-4.6 judge on the 200-instance subset.</figcaption>
+    </figure>
+  </section>
+
+  <section id="try">
+    <h2><span>7.</span> Try it</h2>
+    <p>The model, the training data, the benchmark, and the generations and judge outputs of all evaluated systems are public.</p>
+    <div class="listing wide">
+      <div class="toolbar">Bash<button hidden type="button" aria-label="Copy Bash" class="copy"><svg aria-hidden="true"><use href="#copy"/></svg><span role="status">Copy</span></button></div>
+      <pre tabindex="0"><code><b>git</b> clone https://github.com/SlowGuess/Abforge.git &amp;&amp; cd Abforge
+<b>hf</b> download SlowGuess/abforge-data<i> --repo-type</i> dataset<i> --include</i> "eval/*"<i> --local-dir</i> data
+
+<b>python</b> run_inference_local.py<i> --task</i> 2 \
+ <i> --input</i> data/eval/ablationbench_200.jsonl \
+ <i> --output</i> outputs/task2_infer.jsonl \
+ <i> --model-path</i> SlowGuess/ABForge-Qwen3-8B \
+ <i> --dtype</i> bf16<i> --device-map</i> auto \
+ <i> --max-new-tokens</i> 4096<i> --temperature</i> 0.0<i> --stop-on</i> '&lt;/Proposed_Plan&gt;'</code></pre>
+    </div>
+    <p>Installation, training and judging are described in the <a href="https://github.com/SlowGuess/Abforge#readme">repository README</a>.</p>
+    <nav class="links" aria-label="Project resources">
+      <a href="https://arxiv.org/abs/2612.49973">Paper</a> ·
+      <a href="https://github.com/SlowGuess/Abforge">Code</a> ·
+      <a href="https://huggingface.co/collections/SlowGuess/abforge">Models &amp; data</a>
+    </nav>
+    <h3 id="cite">Cite</h3>
+    <div class="listing wide">
+      <div class="toolbar">BibTeX<button hidden type="button" aria-label="Copy BibTeX" class="copy"><svg aria-hidden="true"><use href="#copy"/></svg><span role="status">Copy</span></button></div>
+      <pre tabindex="0"><code><b>@misc</b>{xu2026abforge,
+<b>  title</b>={ABForge: Advancing Experimental Reasoning in LLMs from Verification Targets to Controlled Ablation Design},
+<b>  author</b>={Cai Xu and Zheyuan Yang and Yilun Zhao},
+<b>  year</b>={2026},
+<b>  eprint</b>={2612.49973},
+<b>  archivePrefix</b>={arXiv},
+<b>  primaryClass</b>={cs.CL},
+<b>  url</b>={https://arxiv.org/abs/2612.49973},
+}</code></pre>
+    </div>
+  </section>
+</main>
+<footer>
+  <span>© 2027 The ABForge authors. Correspondence: <a href="mailto:yilun.zhao@yale.edu">yilun.zhao@yale.edu</a></span>
+  <a href="#top" aria-label="Back to top"><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+</footer>
+</body>
+</html>
