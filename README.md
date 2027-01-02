@@ -2,13 +2,14 @@
 
 <p align="center">
     <a href="https://arxiv.org/abs/2612.49973"><img src="https://img.shields.io/badge/arXiv-Paper-b31b1b?logo=arxiv&logoColor=white" alt="arXiv"></a>
+    <a href="https://slowguess.github.io/Abforge/"><img src="https://img.shields.io/badge/Project-Page-167563?logo=githubpages&amp;logoColor=white" alt="Project Page"></a>
     <a href="https://huggingface.co/collections/SlowGuess/abforge-6a2ac561d0e97f11e409dd75"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Models%20%26%20Data-ffcc4d" alt="Hugging Face"></a>
 </p>
 
 <p align="center">
-    <a href="./docs/assets/abforge-overview.mp4"><img src="./docs/assets/abforge-overview-poster.jpg" width="80%" alt="ABForge in 60 seconds: overview video"></a>
+    <a href="https://slowguess.github.io/Abforge/"><img src="./docs/assets/abforge-overview-poster.jpg" width="80%" alt="ABForge in 60 seconds: overview video"></a>
 </p>
-<p align="center"><em>▶ ABForge in 60 seconds. Click the image to play the overview video (silent).</em></p>
+<p align="center"><em>▶ Click the image to watch the 60-second silent overview on the project page.</em></p>
 
 ## 📖 Abstract
 
